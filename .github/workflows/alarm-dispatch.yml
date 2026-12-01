@@ -57,6 +57,19 @@ jobs:
         env:
           HC_CRON: ${{ secrets.HEALTHCHECK_CRON_URL }}
 
+      # ── 2.5) 노션 → tasks 동기화 (Edge Function sync-notion-tasks) ──
+      # 실패해도 알림은 그대로 발송(직전 동기화 데이터 기준). 결과 JSON은 로그에 남김.
+      - name: Sync Notion tasks
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }} # anon
+        run: |
+          curl -sS -m 60 --fail-with-body -X POST \
+            "${SUPABASE_URL%/}/functions/v1/sync-notion-tasks" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "apikey: $SUPABASE_KEY"
+
       # ── 3) 텔레그램 알림 (service_role 주입 안 함 — 최소권한) ──
       - name: Notify telegram
         env:
